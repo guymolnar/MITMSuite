@@ -1,3 +1,4 @@
+from typing import Dict, List
 from scapy.layers.l2 import *
 import threading
 import ipaddress
@@ -9,7 +10,7 @@ from engine.modules.proxy import ProxyModule
 
 
 class MITMEngine:
-    def __init__(self):
+    def __init__(self) -> None:
         self.commands = {
         "scan": "Scan network.",
         "show devices": "Show scanned network devices.",
@@ -32,7 +33,7 @@ class MITMEngine:
         self._forwarder = None
         self._spoof_thread = None
 
-    def initialize(self):
+    def initialize(self) -> None:
         self.gateway_ip = conf.route.route("0.0.0.0")[2]
         self.gateway_mac = MITMEngine.get_mac(self.gateway_ip)
         self.my_mac = get_if_hwaddr(conf.iface)
@@ -44,7 +45,7 @@ class MITMEngine:
             raise Exception("Failed to resolve machine's MAC")
 
     @staticmethod
-    def get_mac(ip):
+    def get_mac(ip: str) -> str | None:
         packet = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=ip)
         print(f"Interface: {conf.iface}")
         answered, _ = srp(packet, timeout=5, verbose=0, iface=conf.iface)
@@ -52,11 +53,11 @@ class MITMEngine:
             return answered[0][1].hwsrc
         return None
 
-    def help(self, args=None):
+    def help(self, args: List[str] | None = None) -> None:
         for command in self.commands:
             print(f"{command} : {self.commands[command]}")
 
-    def scan(self, args=None):
+    def scan(self, args: List[str] | None = None) -> None:
         self.network_devices.clear()
         ip_range = ".".join(self.gateway_ip.split(".")[:3]) + ".0/24"
         packet = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=ip_range)
@@ -67,23 +68,23 @@ class MITMEngine:
             marker = "[V]" if device in self.targets else "   "
             print(f"{index}. {marker} {device['ip']} : {device['mac']}")
 
-    def show_devices(self, args=None):
+    def show_devices(self, args: List[str] | None = None) -> None:
         for index, device in enumerate(self.network_devices):
             marker = "[V]" if device in self.targets else "   "
             print(f"{index}. {marker} {device['ip']} : {device['mac']}")
 
-    def add_target(self, args):
+    def add_target(self, args: List[str]) -> None:
         if len(args) != 1 or not args[0].isdigit() or int(args[0]) >= len(self.network_devices):
             print("Error! Provide a valid device index from scan.")
             return
         if self.network_devices[int(args[0])] not in self.targets:
             self.targets.append(self.network_devices[int(args[0])])
 
-    def show_targets(self, args=None):
+    def show_targets(self, args: List[str] | None = None) -> None:
         for target in self.targets:
             print(target["ip"] + " : " + target["mac"])
 
-    def start_spoof(self, args=None):
+    def start_spoof(self, args: List[str] | None = None) -> None:
         if self.spoofing:
             print("Already spoofing!")
             return
@@ -106,7 +107,7 @@ class MITMEngine:
         self._spoof_thread.start()
         self.spoofing = True
 
-    def stop_spoof(self, args=None):
+    def stop_spoof(self, args: List[str] | None = None) -> None:
         if not self.spoofing:
             print("Not currently spoofing.")
             return
@@ -121,7 +122,7 @@ class MITMEngine:
         self.spoofing = False
         print("Stopped.")
 
-    def add_module(self, args):
+    def add_module(self, args: List[str]) -> None:
         available = {
             "logger": LoggerModule,
             "dns": DNSModule,
@@ -139,7 +140,7 @@ class MITMEngine:
         self.modules.append(module)
         print(f"Module '{args[0]}' added.")
 
-    def dns_add(self, args):
+    def dns_add(self, args: List[str]) -> None:
         if len(args) != 2:
             print("Invalid arguments, try dns_add <Domain> <IP>.")
             return
@@ -155,7 +156,7 @@ class MITMEngine:
             print("Invalid IP address!")
             return
 
-    def proxy_add(self, args):
+    def proxy_add(self, args: List[str]) -> None:
         if len(args) < 3:
             print("Usage: proxy_add <host> <path> key=value ...")
             return

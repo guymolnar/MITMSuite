@@ -1,6 +1,7 @@
 from engine.core import MITMEngine
 
-def main():
+
+def main() -> None:
     engine = MITMEngine()
     engine.initialize()
 

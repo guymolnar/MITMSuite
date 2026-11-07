@@ -1,8 +1,15 @@
+from typing import Dict, List
+
 from scapy.all import *
 from scapy.layers.l2 import *
+from scapy.packet import Packet
+
+from engine.modules.base import Module
+
 
 class Forwarder:
-    def __init__(self, targets, gateway_ip, gateway_mac, my_mac, modules):
+    def __init__(self, targets: List[Dict[str, str]], gateway_ip: str, gateway_mac: str,
+                 my_mac: str, modules: List[Module]) -> None:
         self.targets = targets
         self.gateway_ip = gateway_ip
         self.gateway_mac = gateway_mac
@@ -10,7 +17,7 @@ class Forwarder:
         self.modules = modules
         self.sniffer = None
 
-    def _process(self, packet):
+    def _process(self, packet: Packet) -> None:
         if not packet.haslayer(Ether):
             return
 
@@ -45,11 +52,11 @@ class Forwarder:
 
         sendp(pkt, verbose=False)
 
-    def start(self, filter_str):
+    def start(self, filter_str: str) -> None:
         print("Enabling packet forwarding.....")
         self.sniffer = AsyncSniffer(filter=filter_str, prn=self._process, store=0)
         self.sniffer.start()
 
-    def stop(self):
+    def stop(self) -> None:
         if self.sniffer and self.sniffer.running:
             self.sniffer.stop()

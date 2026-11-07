@@ -1,18 +1,20 @@
 from scapy.layers.dns import DNS, DNSQR
 from scapy.layers.inet import IP
+from scapy.packet import Packet
 from scapy.all import *
 from scapy.sendrecv import sendp
 
 from engine.modules.base import Module
 
+
 class DNSModule(Module):
-    def __init__(self):
+    def __init__(self) -> None:
         self.spoof_map = {}
 
-    def add_spoof(self, domain, ip):
+    def add_spoof(self, domain: str, ip: str) -> None:
         self.spoof_map[domain] = ip
 
-    def process(self, packet):
+    def process(self, packet: Packet) -> Packet | None:
         if packet.haslayer(DNS) and packet[DNS].qr == 0:
             query_name = packet[DNSQR].qname.decode().rstrip(".")
             print(f"[DNS] Query: {query_name} from {packet[IP].src}")
@@ -24,4 +26,3 @@ class DNSModule(Module):
                 sendp(dns_response, verbose=False)
                 return None  # Stop further processing to prevent sending the original
         return packet
-
