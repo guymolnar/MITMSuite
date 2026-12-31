@@ -4,6 +4,8 @@
 
 A Python toolkit for understanding man-in-the-middle attacks — by building one.
 
+> **For educational use only.** Run it only on networks you own or have explicit permission to test.
+
 ---
 
 ## Overview
@@ -64,7 +66,7 @@ sniff → process → forward
 ## Installation
 
 ```bash
-git clone https://github.com/yourusername/MITMSuite.git
+git clone https://github.com/guymolnar/MITMSuite.git
 cd MITMSuite
 pip install scapy
 ```
