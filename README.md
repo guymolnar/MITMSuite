@@ -1,69 +1,31 @@
-![MITMSuite Banner](assets/banner.png)
-
 # MITMSuite
 
-A Python toolkit for understanding man-in-the-middle attacks — by building one.
+A modular man-in-the-middle framework in Python, built with Scapy to learn how these attacks work by building one.
 
 > **For educational use only.** Run it only on networks you own or have explicit permission to test.
 
----
+## What it does
 
-## Overview
+MITMSuite poisons the ARP caches of its targets so their traffic routes through your machine, forwards that traffic transparently so the targets stay connected, and runs it through modules you load at runtime.
 
-MITMSuite implements the full MITM flow end-to-end:
+The flow is: **learn** (scan the network for devices), **lie** (send forged ARP replies), **relay** (forward the intercepted traffic through the active modules).
 
-- ARP poisoning  
-- Transparent packet forwarding  
-- Real-time traffic manipulation  
+## Modules
 
-The goal:
-
-> see what actually happens on the wire
-
----
-
-## Core Model
-
-```
-Learn → Lie → Relay
-```
-
-- **Learn** — discover devices and ARP mappings  
-- **Lie** — poison ARP tables using forged replies  
-- **Relay** — intercept, mutate, and forward packets  
-
----
-
-## Architecture
-
-```
-[ CLI ] → [ Engine ]
-              ├── ARP Spoofer
-              ├── Forwarder
-              └── Modules Pipeline
-                      ├── DNS
-                      ├── Proxy
-                      └── Logger
-```
-
-Each packet:
-
-```
-sniff → process → forward
-```
-
----
+| Module | What it does |
+|---|---|
+| `logger` | Logs intercepted packets to a file |
+| `dns` | Answers chosen domains with a spoofed IP |
+| `proxy` | Rewrites fields in HTTP POST bodies in transit |
 
 ## Requirements
 
-- Python 3.x  
-- Scapy  
-- Npcap (Windows) / libpcap (Linux)  
-- Administrator / root privileges  
+- Python 3
+- Scapy
+- Npcap (Windows) or libpcap (Linux)
+- Administrator / root privileges, for raw packet access
 
----
-
-## Installation
+## Install
 
 ```bash
 git clone https://github.com/guymolnar/MITMSuite.git
@@ -71,65 +33,39 @@ cd MITMSuite
 pip install scapy
 ```
 
----
-
 ## Usage
 
 ```bash
 sudo python main.py
 ```
 
----
-
-## Commands
-
 | Command | Description |
-|--------|------------|
+|---|---|
 | `scan` | Scan the network for devices |
-| `add_target <index>` | Set a target by index |
-| `targets` | Show current targets |
-| `add_module <name>` | Load a module (`dns`, `proxy`, `logger`) |
-| `dns_add <domain> <ip>` | Add a DNS spoof rule |
+| `show_devices` | List the devices found |
+| `add_target <index>` | Add a device as a target by its index |
+| `targets` | Show the current targets |
+| `add_module <name>` | Load a module: `logger`, `dns` or `proxy` |
+| `dns_add <domain> <ip>` | Add a DNS spoof rule (needs the `dns` module) |
+| `proxy_add <host> <path> key=value` | Add an HTTP rewrite rule (needs the `proxy` module) |
 | `spoof` | Start ARP spoofing |
-| `stop` | Stop spoofing and restore ARP tables |
+| `stop` | Stop and restore the ARP tables |
 
----
+ARP tables are restored automatically when you stop or exit.
 
-## Demo
+## How it's built
 
-![MITMSuite Demo](assets/example.png)
-
----
-
-## Modules
-
-- **logger** — logs intercepted packets to a file  
-- **dns** — spoofs DNS responses (race-based)  
-- **proxy** — modifies HTTP POST data in transit  
-
----
+```
+main.py            command loop
+engine/core.py     the engine: scan, targets, spoof, modules
+engine/arp.py      ARP poisoning and restore
+engine/forwarder.py  packet capture and forwarding
+engine/modules/    logger, dns, proxy
+```
 
 ## Limitations
 
-- HTTPS prevents content rewriting  
-- ARP inspection defeats spoofing  
-- DNS spoofing depends on timing  
-- Noisy on monitored networks  
-
----
-
-## Stack
-
-- Python  
-- Scapy  
-- CLI  
-
----
-
-## Takeaway
-
-Most network protocols assume:
-
-> whoever answers is telling the truth
-
-MITMSuite shows what happens when that assumption breaks.
+- HTTPS traffic can't be rewritten
+- A network that inspects ARP will detect the spoofing
+- DNS spoofing depends on winning a race against the real server
+- It is noisy on a monitored network
